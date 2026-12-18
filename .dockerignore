@@ -1,0 +1,8 @@
+data/
+models/
+runs/
+mlruns/
+logs/
+.venv/
+.git/
+.env

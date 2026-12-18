@@ -1,0 +1,72 @@
+# Stage 1 local pipeline: simulated drone -> RTSP -> edge inference -> MQTT -> subscriber
+#   docker compose up                 # sim + edge + alerts
+#   docker compose --profile train up mlflow
+#   docker compose --profile train run --rm trainer python training/train.py
+#   docker compose --profile label up label-studio
+x-app: &app
+  build: { context: ., dockerfile: docker/Dockerfile }
+  env_file: { path: .env, required: false }
+  volumes:
+    - ./data:/app/data
+    - ./models:/app/models
+    - ./logs:/app/logs
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    volumes: [./configs/mediamtx.yml:/mediamtx.yml:ro]
+    ports: ["8554:8554"]
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes: [./configs/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro]
+    ports: ["1883:1883"]
+
+  sim:
+    <<: *app
+    depends_on: [mediamtx]
+    command: >
+      sh -c 'python sim/stream.py data/videos/$${SIM_VIDEO:-sample.mp4}
+      --url rtsp://mediamtx:8554/drone
+      --fps $${SIM_FPS:-10} --width $${SIM_WIDTH:-1280} --height $${SIM_HEIGHT:-720}
+      $${SIM_EFFECTS:+--effects $$SIM_EFFECTS}'
+
+  edge:
+    <<: *app
+    depends_on: [mediamtx, mosquitto]
+    environment:
+      EDGE_SOURCE: rtsp://mediamtx:8554/drone
+      EDGE_MODEL_PATH: /app/models/${EDGE_MODEL:-best.onnx}
+      MQTT_HOST: mosquitto
+    command: python edge/main.py
+
+  subscriber:
+    <<: *app
+    depends_on: [mosquitto]
+    environment: { MQTT_HOST: mosquitto }
+    command: python alerts/subscriber.py
+
+  mlflow:
+    profiles: [train]
+    image: ghcr.io/mlflow/mlflow:latest
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri /mlruns --default-artifact-root /mlruns
+    volumes: [./mlruns:/mlruns]
+    ports: ["5000:5000"]
+
+  trainer:
+    profiles: [train]
+    build: { context: ., dockerfile: docker/Dockerfile.train }
+    env_file: { path: .env, required: false }
+    environment: { MLFLOW_TRACKING_URI: http://mlflow:5000 }
+    volumes: [./data:/app/data, ./models:/app/models, ./runs:/app/runs]
+    shm_size: 8gb
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  label-studio:
+    profiles: [label]
+    image: heartexlabs/label-studio:latest
+    ports: ["8080:8080"]
+    volumes: [./data/labelstudio:/label-studio/data]

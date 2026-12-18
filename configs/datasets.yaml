@@ -1,0 +1,28 @@
+# Open datasets pulled from Roboflow Universe in YOLO format.
+# Check each project page for licence and latest version before training.
+datasets:
+  seadronessee:
+    workspace: ahmed-alazzani
+    project: seadronesee-v2
+    version: 1
+  shark_drone:
+    workspace: shark-detection-dataset
+    project: shark-drone-pzakx
+    version: 1
+  uav_shark:
+    workspace: princeton-university
+    project: uav-shark-detection
+    version: 1
+
+# Unified classes used by the whole pipeline. Source class names (lower-cased)
+# are mapped onto these; anything unmapped is dropped.
+classes: [shark, swimmer, boat]
+class_map:
+  shark: shark
+  sharks: shark
+  swimmer: swimmer
+  swimmers: swimmer
+  person: swimmer
+  boat: boat
+  boats: boat
+  jetski: boat

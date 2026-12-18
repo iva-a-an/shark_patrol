@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+data/raw/
+data/merged/
+data/videos/
+models/*
+!models/.gitkeep
+runs/
+mlruns/
+logs/
+*.egg-info/

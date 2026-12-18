@@ -1,0 +1,26 @@
+[project]
+name = "shark-patrol"
+version = "0.1.0"
+description = "Drone shark patrol: simulation, edge inference and alerts"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "opencv-python-headless",
+  "onnxruntime",
+  "paho-mqtt>=2.0",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+train = ["ultralytics", "mlflow", "roboflow", "onnx", "onnxslim"]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

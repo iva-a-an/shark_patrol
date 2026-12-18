@@ -1,0 +1,9 @@
+# Minimal MediaMTX config: accept any publisher/reader on RTSP.
+logLevel: info
+rtsp: yes
+rtmp: no
+hls: no
+webrtc: no
+srt: no
+paths:
+  all_others:

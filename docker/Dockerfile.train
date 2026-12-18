@@ -1,0 +1,7 @@
+# Training / evaluation image with CUDA, PyTorch and Ultralytics.
+FROM ultralytics/ultralytics:latest
+WORKDIR /app
+COPY pyproject.toml ./
+COPY src ./src
+RUN pip install --no-cache-dir mlflow roboflow onnx onnxslim paho-mqtt && pip install --no-cache-dir --no-deps .
+COPY . .
