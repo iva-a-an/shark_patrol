@@ -27,6 +27,7 @@ end, with the drone and network simulated, so we can answer:
 | `alerts/` | Subscriber that stands in for a swimmer's watch/phone |
 | `eval/` | Precision/recall/mAP and FPS/latency benchmarks |
 | `src/shark_patrol/` | Shared code (detector, tracker, alert policy, augmentations) |
+| `docs/EQUIPMENT.md` | Stage 2 hardware options: edge compute, drones, links, power, alert devices |
 
 Classes: `shark`, `swimmer`, `boat`. Only `shark` raises alerts; the others
 help the model learn what isn't a shark.
