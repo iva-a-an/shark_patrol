@@ -68,8 +68,50 @@ def decode(output: np.ndarray, conf: float, iou_thr: float) -> list[Detection]:
     return dets
 
 
+def tile_windows(h: int, w: int, size: int, overlap: float = 0.2) -> list[tuple[int, int, int, int]]:
+    """Overlapping size x size windows (x1, y1, x2, y2) covering an h x w frame.
+
+    Same idea as SAHI (github.com/obss/sahi): small, distant sharks keep their
+    pixels instead of being shrunk to fit one model input.
+    """
+
+    def starts(length: int) -> list[int]:
+        if length <= size:
+            return [0]
+        step = max(1, int(size * (1 - overlap)))
+        out = list(range(0, length - size, step))
+        return out + [length - size]  # last window flush with the edge
+
+    return [(x, y, min(x + size, w), min(y + size, h)) for y in starts(h) for x in starts(w)]
+
+
+def merge(dets: list[Detection], iou_thr: float) -> list[Detection]:
+    """Class-wise NMS over detections pooled from several tiles."""
+    out = []
+    for c in {d.cls for d in dets}:
+        group = [d for d in dets if d.cls == c]
+        boxes = np.stack([d.box for d in group])
+        scores = np.array([d.score for d in group])
+        out += [group[k] for k in nms(boxes, scores, iou_thr)]
+    return out
+
+
 class Detector:
-    def __init__(self, model_path: str, conf: float = 0.35, iou_thr: float = 0.5):
+    """YOLO ONNX detector.
+
+    tile=True also runs the model on overlapping crops at native resolution
+    and merges them with the full-frame pass. Recall on small objects goes up;
+    compute goes up with the number of tiles (1280x720 at 640: 6 tiles + 1).
+    """
+
+    def __init__(
+        self,
+        model_path: str,
+        conf: float = 0.35,
+        iou_thr: float = 0.5,
+        tile: bool = False,
+        tile_overlap: float = 0.2,
+    ):
         import onnxruntime as ort
 
         providers = [
@@ -82,8 +124,24 @@ class Detector:
         self.input_name = inp.name
         self.size = int(inp.shape[2]) if isinstance(inp.shape[2], int) else 640
         self.conf, self.iou_thr = conf, iou_thr
+        self.tile, self.tile_overlap = tile, tile_overlap
+        self.last_passes = 1  # model runs for the last frame (for benchmarks)
 
     def __call__(self, frame_bgr: np.ndarray) -> list[Detection]:
+        dets = self._predict(frame_bgr)
+        h, w = frame_bgr.shape[:2]
+        if not self.tile or max(h, w) <= self.size:
+            self.last_passes = 1
+            return dets
+        windows = tile_windows(h, w, self.size, self.tile_overlap)
+        for x1, y1, x2, y2 in windows:
+            for d in self._predict(frame_bgr[y1:y2, x1:x2]):
+                d.box = d.box + np.array([x1, y1, x1, y1])
+                dets.append(d)
+        self.last_passes = 1 + len(windows)
+        return merge(dets, self.iou_thr)
+
+    def _predict(self, frame_bgr: np.ndarray) -> list[Detection]:
         img, r, (dx, dy) = letterbox(frame_bgr, self.size)
         x = cv2.cvtColor(img, cv2.COLOR_BGR2RGB).transpose(2, 0, 1)[None].astype(np.float32) / 255.0
         out = self.session.run(None, {self.input_name: x})[0]

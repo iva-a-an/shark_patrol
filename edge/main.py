@@ -36,13 +36,15 @@ def main() -> None:
     ap.add_argument("--source", default=env("EDGE_SOURCE", "rtsp://localhost:8554/drone"))
     ap.add_argument("--model", default=env("EDGE_MODEL_PATH", "models/best.onnx"))
     ap.add_argument("--conf", type=float, default=float(env("EDGE_CONF", "0.35")))
+    ap.add_argument("--tile", action="store_true", default=env("EDGE_TILE", "0") == "1",
+                    help="also run on overlapping native-resolution tiles (small sharks)")
     ap.add_argument("--min-hits", type=int, default=int(env("ALERT_MIN_HITS", "5")))
     ap.add_argument("--mqtt-host", default=env("MQTT_HOST", "localhost"))
     ap.add_argument("--log", default=env("EDGE_LOG", "logs/edge_metrics.jsonl"))
     ap.add_argument("--snapshots", default=env("EDGE_SNAPSHOTS", "logs/snapshots"))
     args = ap.parse_args()
 
-    detector = Detector(args.model, conf=args.conf)
+    detector = Detector(args.model, conf=args.conf, tile=args.tile)
     tracker = IoUTracker()
     mqtt = MqttPublisher(args.mqtt_host)
     alert_classes = {CLASSES.index("shark")}
@@ -78,6 +80,7 @@ def main() -> None:
             "infer_ms": round((t_inf - t0) * 1000, 2),
             "total_ms": round((t_end - t0) * 1000, 2),
             "n_dets": len(dets),
+            "passes": detector.last_passes,
             "tracks": [[t.id, CLASSES[t.cls], round(t.score, 3)] for t in tracks],
         }) + "\n")
 

@@ -29,13 +29,13 @@ def summarize(lat_ms: list[float], wall_s: float | None = None) -> dict:
     return out
 
 
-def bench_video(video: str, models: list[str], frames: int, width: int, height: int) -> None:
+def bench_video(video: str, models: list[str], frames: int, width: int, height: int, tile: bool) -> None:
     import cv2
 
     from shark_patrol.detector import Detector
 
     for path in models:
-        det = Detector(path)
+        det = Detector(path, tile=tile)
         cap = cv2.VideoCapture(video)
         lat = []
         for _ in range(frames):
@@ -47,7 +47,7 @@ def bench_video(video: str, models: list[str], frames: int, width: int, height: 
             det(frame)
             lat.append((time.perf_counter() - t0) * 1000)
         cap.release()
-        print(json.dumps({"model": path, "input": det.size, "frame": f"{width}x{height}", **summarize(lat[5:])}))
+        print(json.dumps({"model": path, "input": det.size, "frame": f"{width}x{height}", "passes": det.last_passes, **summarize(lat[5:])}))
 
 
 def bench_log(path: str) -> None:
@@ -65,11 +65,12 @@ def main() -> None:
     v.add_argument("--frames", type=int, default=200)
     v.add_argument("--width", type=int, default=1280)
     v.add_argument("--height", type=int, default=720)
+    v.add_argument("--tile", action="store_true", help="tiled inference (see Detector)")
     lg = sub.add_parser("log")
     lg.add_argument("path")
     args = ap.parse_args()
     if args.mode == "video":
-        bench_video(args.video, args.models, args.frames, args.width, args.height)
+        bench_video(args.video, args.models, args.frames, args.width, args.height, args.tile)
     else:
         bench_log(args.path)
 

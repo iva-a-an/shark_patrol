@@ -13,6 +13,18 @@ datasets:
     workspace: princeton-university
     project: uav-shark-detection
     version: 1
+  # Suggested as "second opinion" sources (see docs/sources.md). Not verified:
+  # Roboflow refused automated checks, so the slugs, versions and whether the
+  # images are aerial are unknown. Open each page, confirm it is a top-down
+  # drone view (not underwater / side-on photos), then uncomment.
+  # marine_sharks:
+  #   workspace: shark-detection-dataset
+  #   project: marine-sharks        # check the real slug in the page URL
+  #   version: 1
+  # sharkwatch:
+  #   workspace: shark-detection-dataset
+  #   project: sharkwatch           # check the real slug in the page URL
+  #   version: 1
 
 # Unified classes used by the whole pipeline. Source class names (lower-cased)
 # are mapped onto these; anything unmapped is dropped.
@@ -23,6 +35,14 @@ class_map:
   swimmer: swimmer
   swimmers: swimmer
   person: swimmer
+  # People on boards are what a drone sees most near beaches and the main
+  # source of false shark alarms; keep them as "swimmer" (class names as
+  # reported for shark-drone-pzakx, unverified; unmatched names are dropped).
+  surfer: swimmer
+  bodyboarder: swimmer
+  standup-paddleboarder: swimmer
+  stand-up-paddleboarder: swimmer
+  paddleboarder: swimmer
   boat: boat
   boats: boat
   jetski: boat

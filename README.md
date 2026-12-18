@@ -60,6 +60,14 @@ python eval/benchmark.py log logs/edge_metrics.jsonl
 python eval/benchmark.py video data/videos/sample.mp4 --models models/best.onnx
 ```
 
+### Small, distant sharks
+
+`EDGE_TILE=1` (or `--tile` in `eval/benchmark.py`) runs the model on
+overlapping native-resolution tiles as well as the full frame, SAHI-style.
+Better recall on small objects, several times the compute. See
+[docs/sources.md](docs/sources.md) for this and a review of other external
+datasets, models and papers.
+
 ### Tuning the simulated feed
 
 Set in `.env`: `SIM_FPS`, `SIM_WIDTH`, `SIM_HEIGHT`, and

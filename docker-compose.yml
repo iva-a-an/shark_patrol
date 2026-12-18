@@ -37,6 +37,9 @@ services:
     environment:
       EDGE_SOURCE: rtsp://mediamtx:8554/drone
       EDGE_MODEL_PATH: /app/models/${EDGE_MODEL:-best.onnx}
+      EDGE_CONF: ${EDGE_CONF:-0.35}
+      EDGE_TILE: ${EDGE_TILE:-0}
+      ALERT_MIN_HITS: ${ALERT_MIN_HITS:-5}
       MQTT_HOST: mosquitto
     command: python edge/main.py
 
